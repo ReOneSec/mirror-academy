@@ -962,4 +962,12 @@
   .adm-slug__preview { word-break: break-all; }
   .adm-slug__preview strong { color: var(--text-primary); font-weight: 600; }
   .adm-slug__line { margin: 2px 0 0; font: var(--type-small); color: var(--text-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+
+  /* Admin: courses */
+  .adm-batches { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .adm-batches__row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .adm-batch { min-height: var(--tap, 44px); }
+  .adm-course-group { display: grid; gap: 8px; }
+  .adm-course-group__title { margin: 8px 0 0; font: var(--type-small); font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+  .adm-textbtn:disabled { opacity: .35; cursor: default; }
 }

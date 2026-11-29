@@ -1,10 +1,9 @@
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
-import CourseStreams from '@/components/CourseStreams';
+import { CoursesSection, EnquirySection } from '@/components/LiveCourses';
 import WhyMirror from '@/components/WhyMirror';
 import HowAdmission from '@/components/HowAdmission';
 import LocationContact from '@/components/LocationContact';
-import EnquiryForm from '@/components/EnquiryForm';
 import Footer from '@/components/Footer';
 import Faq from '@/components/Faq';
 import NoticeBoard from '@/components/NoticeBoard';
@@ -80,10 +79,10 @@ export default function HomePage({ lang }: { lang: Lang }) {
             <NoticeBoard lang={lang} />
             <ExamCalendar lang={lang} />
           </div>
-          <CourseStreams lang={lang} />
+          <CoursesSection lang={lang} />
           <WhyMirror lang={lang} />
           <HowAdmission lang={lang} />
-          <EnquiryForm lang={lang} />
+          <EnquirySection lang={lang} />
           <DownloadsSection lang={lang} />
           <ArticlesSection lang={lang} />
           <Faq lang={lang} />

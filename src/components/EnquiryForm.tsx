@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect, type FormEvent } from 'react';
-import { SITE, COURSE_STREAMS, ALL_COURSES } from '@/lib/constants';
+import { SITE, COURSE_STREAMS as BUILT_IN_STREAMS, type CourseStream } from '@/lib/constants';
+import { BATCH_TYPES, batchesFor, flatCourses } from '@/lib/courses';
 import { COURSE_EVENT, announceCourse } from '@/lib/courseSelection';
 import { CheckCircleIcon, AlertCircleIcon } from '@/components/Icons';
 import Turnstile, { TURNSTILE_SITE_KEY } from '@/components/Turnstile';
@@ -19,15 +20,25 @@ function validatePhone(phone: string): boolean {
   return /^[6-9]\d{9}$/.test(phone.replace(/\s/g, ''));
 }
 
-export default function EnquiryForm({ lang = 'en' }: { lang?: Lang }) {
+export default function EnquiryForm({
+  lang = 'en',
+  streams: COURSE_STREAMS = BUILT_IN_STREAMS,
+}: {
+  lang?: Lang;
+  streams?: CourseStream[];
+}) {
+  const ALL_COURSES = flatCourses(COURSE_STREAMS);
   const t = getDict(lang).form;
   const streamName = (slug: string, fallback: string) => getDict(lang).courses.streams[slug] ?? fallback;
   const [activeTab, setActiveTab] = useState<'register' | 'lookup'>('register');
-  const [batchType, setBatchType] = useState<BatchType>('Free batch');
+  const [pickedBatch, setBatchType] = useState<BatchType>('Free batch');
   const [gender, setGender] = useState<GenderType>('Male');
   const [addressText, setAddressText] = useState('');
   const [messageText, setMessageText] = useState('');
   const [selectedCourseSlug, setSelectedCourseSlug] = useState('');
+  // Each course is offered in the batches admin set for it; a batch it doesn't offer gives way to the first it does.
+  const allowedBatches = batchesFor(ALL_COURSES.find((c) => c.slug === selectedCourseSlug));
+  const batchType: BatchType = allowedBatches.includes(pickedBatch) ? pickedBatch : allowedBatches[0];
 
   // Registration state
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -60,14 +71,14 @@ export default function EnquiryForm({ lang = 'en' }: { lang?: Lang }) {
   useEffect(() => {
     const onCourse = (e: Event) => {
       const courseSlug = (e as CustomEvent<string>).detail;
-      if (courseSlug && ALL_COURSES.some((c) => c.slug === courseSlug)) {
+      if (courseSlug && /^[a-z0-9-]{1,80}$/.test(courseSlug)) {
         setSelectedCourseSlug(courseSlug);
       }
     };
     window.addEventListener(COURSE_EVENT, onCourse);
 
     const slug = new URLSearchParams(window.location.search).get('course');
-    if (slug && ALL_COURSES.some((c) => c.slug === slug)) {
+    if (slug && /^[a-z0-9-]{1,80}$/.test(slug)) {
       announceCourse(slug);
     }
     return () => window.removeEventListener(COURSE_EVENT, onCourse);
@@ -367,40 +378,20 @@ export default function EnquiryForm({ lang = 'en' }: { lang?: Lang }) {
                     </span>
                   </legend>
                   <div className="choice-grid">
-                    <button
-                      type="button"
-                      className="choice"
-                      aria-pressed={batchType === 'Free batch'}
-                      onClick={() => setBatchType('Free batch')}
-                    >
-                      <span className="choice__top">
-                        {t.batches['Free batch'].name} <span className="pill">{t.batches['Free batch'].pill}</span>
-                      </span>
-                      <p>{t.batches['Free batch'].body}</p>
-                    </button>
-                    <button
-                      type="button"
-                      className="choice"
-                      aria-pressed={batchType === 'Paid batch'}
-                      onClick={() => setBatchType('Paid batch')}
-                    >
-                      <span className="choice__top">
-                        {t.batches['Paid batch'].name} <span className="pill">{t.batches['Paid batch'].pill}</span>
-                      </span>
-                      <p>{t.batches['Paid batch'].body}</p>
-                    </button>
-                    <button
-                      type="button"
-                      className="choice"
-                      aria-pressed={batchType === 'Interview batch'}
-                      onClick={() => setBatchType('Interview batch')}
-                    >
-                      <span className="choice__top">
-                        {t.batches['Interview batch'].name}{' '}
-                        <span className="pill">{t.batches['Interview batch'].pill}</span>
-                      </span>
-                      <p>{t.batches['Interview batch'].body}</p>
-                    </button>
+                    {BATCH_TYPES.filter((b) => allowedBatches.includes(b)).map((b) => (
+                      <button
+                        key={b}
+                        type="button"
+                        className="choice"
+                        aria-pressed={batchType === b}
+                        onClick={() => setBatchType(b)}
+                      >
+                        <span className="choice__top">
+                          {t.batches[b].name} <span className="pill">{t.batches[b].pill}</span>
+                        </span>
+                        <p>{t.batches[b].body}</p>
+                      </button>
+                    ))}
                   </div>
                 </fieldset>
 
