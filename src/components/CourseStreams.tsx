@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState, type MouseEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { COURSE_STREAMS, ALL_COURSES } from '@/lib/constants';
+import type { CourseStream } from '@/lib/constants';
 import { COURSE_EVENT, chooseCourse } from '@/lib/courseSelection';
 import { getDict, homePath, num, type Lang } from '@/lib/i18n';
 
@@ -17,23 +17,26 @@ function useMarkedCourse() {
 }
 
 /** Reads the URL, so it suspends during prerender; the fallback renders the same cards unfiltered. */
-function CoursesFromUrl({ lang }: { lang: Lang }) {
+function CoursesFromUrl({ lang, streams }: { lang: Lang; streams: CourseStream[] }) {
   const searchParams = useSearchParams();
-  return <Courses searchParams={searchParams} lang={lang} />;
+  return <Courses searchParams={searchParams} lang={lang} streams={streams} />;
 }
 
 function Courses({
   searchParams,
   lang,
+  streams: COURSE_STREAMS,
 }: {
   searchParams: URLSearchParams | ReturnType<typeof useSearchParams>;
   lang: Lang;
+  streams: CourseStream[];
 }) {
   const marked = useMarkedCourse();
   const t = getDict(lang).courses;
   const base = homePath(lang);
   const streamName = (slug: string, fallback: string) => t.streams[slug] ?? fallback;
-  const about = (slug: string, fallback?: string) => (lang === 'bn' ? t.about[slug] ?? fallback : fallback);
+  const about = (slug: string, fallback?: string, bn?: string) =>
+    lang === 'bn' ? t.about[slug] ?? bn ?? fallback : fallback;
   // history.replaceState updates useSearchParams on the client (Next 14.1+), so a filter switch
   // re-renders instantly with no server round trip.
   // One stream at a time: the one in the URL, else the stream of a course picked from a link,
@@ -111,8 +114,8 @@ function Courses({
                   >
                     <span className="course__text">
                       <span className="course__name" translate="no">{course.name}</span>
-                      {about(course.slug, course.about) && (
-                        <span className="course__about">{about(course.slug, course.about)}</span>
+                      {about(course.slug, course.about, course.aboutBn) && (
+                        <span className="course__about">{about(course.slug, course.about, course.aboutBn)}</span>
                       )}
                     </span>
                   </a>
@@ -126,19 +129,20 @@ function Courses({
   );
 }
 
-export default function CourseStreams({ lang = 'en' }: { lang?: Lang }) {
+export default function CourseStreams({ lang = 'en', streams }: { lang?: Lang; streams: CourseStream[] }) {
+  const total = streams.reduce((n, s) => n + s.courses.length, 0);
   const t = getDict(lang).courses;
   return (
     <section id="courses" className="section" aria-labelledby="courses-heading">
       <div className="head">
         <p className="head__eyebrow">{t.eyebrow}</p>
         <h2 id="courses-heading">
-          {t.heading(num(lang, ALL_COURSES.length), num(lang, COURSE_STREAMS.length))}
+          {t.heading(num(lang, total), num(lang, streams.length))}
         </h2>
         <p className="head__sub">{t.sub}</p>
       </div>
-      <Suspense fallback={<Courses searchParams={new URLSearchParams()} lang={lang} />}>
-        <CoursesFromUrl lang={lang} />
+      <Suspense fallback={<Courses searchParams={new URLSearchParams()} lang={lang} streams={streams} />}>
+        <CoursesFromUrl lang={lang} streams={streams} />
       </Suspense>
     </section>
   );

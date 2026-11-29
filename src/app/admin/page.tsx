@@ -11,6 +11,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import AdminFollowUp from '@/components/AdminFollowUp';
 import AdminNotices from '@/components/AdminNotices';
 import AdminArticles from '@/components/AdminArticles';
+import AdminCourses from '@/components/AdminCourses';
 import AdminCalendar from '@/components/AdminCalendar';
 import AdminDownloads from '@/components/AdminDownloads';
 
@@ -68,7 +69,7 @@ export default function AdminPage() {
   const [streamFilter, setStreamFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [genderFilter, setGenderFilter] = useState('all');
-  const [view, setView] = useState<'registrations' | 'notices' | 'calendar' | 'downloads' | 'articles'>('registrations');
+  const [view, setView] = useState<'registrations' | 'courses' | 'notices' | 'calendar' | 'downloads' | 'articles'>('registrations');
   const [dayFilter, setDayFilter] = useState<'all' | 'today' | 'due'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
 
@@ -501,6 +502,9 @@ export default function AdminPage() {
           <button type="button" role="tab" aria-selected={view === 'registrations'} onClick={() => setView('registrations')}>
             Registrations
           </button>
+          <button type="button" role="tab" aria-selected={view === 'courses'} onClick={() => setView('courses')}>
+            Courses
+          </button>
           <button type="button" role="tab" aria-selected={view === 'notices'} onClick={() => setView('notices')}>
             Notice board
           </button>
@@ -515,7 +519,9 @@ export default function AdminPage() {
           </button>
         </div>
 
-        {view === 'notices' ? (
+        {view === 'courses' ? (
+          <AdminCourses onToast={showToast} />
+        ) : view === 'notices' ? (
           <AdminNotices onToast={showToast} />
         ) : view === 'calendar' ? (
           <AdminCalendar onToast={showToast} />

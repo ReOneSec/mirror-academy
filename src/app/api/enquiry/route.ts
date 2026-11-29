@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { EnquiryResponse, LookupResponse } from '@/types';
-import { ALL_COURSES } from '@/lib/constants';
+import { loadCourseDirectory, loadCourseStreams } from '@/lib/coursesData';
+import { batchesFor, flatCourses } from '@/lib/courses';
 
 // Rate limiter: 10 requests per minute per IP
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -101,9 +102,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!courseSlug || !ALL_COURSES.some((c) => c.slug === courseSlug)) {
+  const course = courseSlug ? flatCourses(await loadCourseStreams()).find((c) => c.slug === courseSlug) : undefined;
+  if (!course) {
     return NextResponse.json<EnquiryResponse>(
       { success: false, message: 'Please select a valid course.' },
+      { status: 400 }
+    );
+  }
+  if (!batchesFor(course).includes(batchType)) {
+    return NextResponse.json<EnquiryResponse>(
+      { success: false, message: `${course.name} is not offered in the ${batchType}. Please choose another batch.` },
       { status: 400 }
     );
   }
@@ -284,7 +292,7 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      const coursesMap = new Map(ALL_COURSES.map((c) => [c.slug, c]));
+      const coursesMap = await loadCourseDirectory();
 
       const registrations = (data ?? []).map((row) => {
         const course = coursesMap.get(row.course_slug);

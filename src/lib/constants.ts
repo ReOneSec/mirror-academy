@@ -27,6 +27,10 @@ export interface Course {
   sortOrder: number;
   /** One plain line on what the exam is, from the public notice of the body that runs it. */
   about?: string;
+  /** Bengali line for courses added from admin (built-in courses keep theirs in i18n). */
+  aboutBn?: string;
+  /** Batches this course is offered in. Missing means all three. Set from admin (migration 009). */
+  batchTypes?: ('Free batch' | 'Paid batch' | 'Interview batch')[];
 }
 
 export interface CourseStream {

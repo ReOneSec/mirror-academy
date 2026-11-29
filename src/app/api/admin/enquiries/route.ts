@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { ALL_COURSES } from '@/lib/constants';
+import { loadCourseDirectory } from '@/lib/coursesData';
 
 async function getAuthenticatedUser(request: NextRequest) {
   try {
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    return formatRegistrations(data ?? []);
+    return formatRegistrations(data ?? [], await loadCourseDirectory());
   } catch (err) {
     console.error('Admin API error:', err);
     return NextResponse.json(
@@ -77,8 +77,7 @@ function formatRegistrations(rows: Array<{
   created_at: string;
   admin_notes: string | null;
   follow_up_date: string | null;
-}>) {
-  const coursesMap = new Map(ALL_COURSES.map((c) => [c.slug, c]));
+}>, coursesMap: Map<string, { name: string; stream: string }>) {
 
   const registrations = rows.map((row) => {
     const course = coursesMap.get(row.course_slug);
