@@ -39,12 +39,26 @@ export async function GET(request: NextRequest) {
 
   try {
     const adminClient = createAdminClient();
-    const { data, error } = await adminClient
-      .from('enquiries')
-      .select(
-        'id, name, phone, course_slug, batch_type, gender, address, message, status, created_at, admin_notes, follow_up_date'
-      )
-      .order('created_at', { ascending: false });
+    // Supabase returns at most 1,000 rows per request, so read in pages until a short page.
+    const PAGE = 1000;
+    const data: Parameters<typeof formatRegistrations>[0] = [];
+    let error: { message: string } | null = null;
+    for (let from = 0; ; from += PAGE) {
+      const page = await adminClient
+        .from('enquiries')
+        .select(
+          'id, name, phone, course_slug, batch_type, gender, address, message, status, created_at, admin_notes, follow_up_date'
+        )
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (page.error) {
+        error = page.error;
+        break;
+      }
+      data.push(...(page.data ?? []));
+      if (!page.data || page.data.length < PAGE) break;
+    }
 
     if (error) {
       console.error('Admin enquiries query error:', error);
@@ -54,7 +68,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    return formatRegistrations(data ?? [], await loadCourseDirectory());
+    return formatRegistrations(data, await loadCourseDirectory());
   } catch (err) {
     console.error('Admin API error:', err);
     return NextResponse.json(

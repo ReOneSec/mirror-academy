@@ -3,34 +3,19 @@ import type { EnquiryResponse, LookupResponse } from '@/types';
 import { loadCourseDirectory, loadCourseStreams } from '@/lib/coursesData';
 import { batchesFor, flatCourses } from '@/lib/courses';
 
-// Rate limiter: 10 requests per minute per IP
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 10;
-const RATE_WINDOW_MS = 60_000;
+import { allowRequest, clientIp } from '@/lib/rateLimit';
+import { isValidMobile, normalizeMobile } from '@/lib/phone';
 
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT) return false;
-  entry.count++;
-  return true;
-}
+const validatePhone = isValidMobile;
 
-function validatePhone(phone: string): boolean {
-  return /^[6-9]\d{9}$/.test(phone.replace(/\s/g, ''));
-}
+/** Outside local development a missing database is an error, never a pretend success. */
+const DEV = process.env.NODE_ENV === 'development';
+const UNAVAILABLE = 'Registration is not available right now. Please call 9732424300.';
 
 export async function POST(request: NextRequest) {
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    request.headers.get('x-real-ip') ??
-    'unknown';
+  const ip = clientIp(request);
 
-  if (!checkRateLimit(ip)) {
+  if (!(await allowRequest(`register:${ip}`, 10, 60))) {
     return NextResponse.json<EnquiryResponse>(
       {
         success: false,
@@ -51,7 +36,7 @@ export async function POST(request: NextRequest) {
   }
 
   const name = (typeof body.name === 'string' ? body.name : '').trim();
-  const phone = (typeof body.phone === 'string' ? body.phone : '').trim();
+  const phone = normalizeMobile(typeof body.phone === 'string' ? body.phone : '');
   const courseSlug = typeof body.courseSlug === 'string' ? body.courseSlug : '';
   const batchType =
     body.batchType === 'Paid batch' || body.batchType === 'Interview batch'
@@ -231,6 +216,10 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  if (!DEV) {
+    console.error('Registration refused: NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set.');
+    return NextResponse.json<EnquiryResponse>({ success: false, message: UNAVAILABLE }, { status: 503 });
+  }
   return NextResponse.json<EnquiryResponse>({
     success: true,
     message: 'Your registration has been recorded.',
@@ -240,12 +229,10 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    request.headers.get('x-real-ip') ??
-    'unknown';
+  const ip = clientIp(request);
 
-  if (!checkRateLimit(ip)) {
+  // Lookups are cheap to script, so there is a daily cap as well as a per-minute one.
+  if (!(await allowRequest(`lookup:${ip}`, 10, 60)) || !(await allowRequest(`lookup-day:${ip}`, 60, 86400))) {
     return NextResponse.json<LookupResponse>(
       {
         success: false,
@@ -255,7 +242,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const phone = (request.nextUrl.searchParams.get('phone') ?? '').trim();
+  const phone = normalizeMobile(request.nextUrl.searchParams.get('phone') ?? '');
 
   if (!phone || !validatePhone(phone)) {
     return NextResponse.json<LookupResponse>(
@@ -277,7 +264,7 @@ export async function GET(request: NextRequest) {
 
       const { data, error } = await supabase
         .from('enquiries')
-        .select('id, name, phone, course_slug, batch_type, gender, address, message, status, created_at')
+        .select('name, course_slug, batch_type, message')
         .eq('phone', phone)
         .order('created_at', { ascending: false });
 
@@ -296,19 +283,13 @@ export async function GET(request: NextRequest) {
 
       const registrations = (data ?? []).map((row) => {
         const course = coursesMap.get(row.course_slug);
+        // Only what the student needs to confirm: no phone, address, gender, ID or date.
         return {
-          id: row.id,
           name: row.name,
-          phone: row.phone,
-          courseSlug: row.course_slug,
           courseName: course?.name ?? row.course_slug,
           stream: course?.stream ?? 'Public Services',
           batchType: row.batch_type ?? 'Free batch',
-          gender: row.gender ?? 'Not specified',
-          address: row.address ?? 'Not specified',
           message: row.message,
-          status: row.status ?? 'new',
-          createdAt: row.created_at,
         };
       });
 
@@ -328,6 +309,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  if (!DEV) {
+    return NextResponse.json<LookupResponse>({ success: false, message: UNAVAILABLE }, { status: 503 });
+  }
   return NextResponse.json<LookupResponse>({
     success: true,
     registrations: [],
