@@ -46,10 +46,19 @@ export interface RegistrationRecord {
   followUpDate?: string | null;
 }
 
+/** What the public lookup shows for a phone number: no phone, address, gender or ID. */
+export interface PublicRegistration {
+  name: string;
+  courseName: string;
+  stream: string;
+  batchType: string;
+  message?: string | null;
+}
+
 export interface LookupResponse {
   success: boolean;
   message?: string;
-  registrations?: RegistrationRecord[];
+  registrations?: PublicRegistration[];
 }
 
 export interface Notice {

@@ -57,7 +57,8 @@ export const viewport: Viewport = {
 };
 
 // Applies a theme the visitor picked with the nav's toggle before first paint.
-const THEME_SCRIPT = `try{var t=localStorage.getItem('ma-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
+// Also marks the page Bengali on /bn (the page content is already wrapped in lang="bn").
+const THEME_SCRIPT = `try{var t=localStorage.getItem('ma-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}try{if(/^\\/bn(\\/|$)/.test(location.pathname))document.documentElement.lang='bn'}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -7,18 +7,17 @@ import { COURSE_EVENT, announceCourse } from '@/lib/courseSelection';
 import { CheckCircleIcon, AlertCircleIcon } from '@/components/Icons';
 import Turnstile, { TURNSTILE_SITE_KEY } from '@/components/Turnstile';
 import { downloadSlip, type SlipData } from '@/lib/slip';
-import { formatDate, getDict, type Lang } from '@/lib/i18n';
+import { isValidMobile, normalizeMobile } from '@/lib/phone';
+import { getDict, type Lang } from '@/lib/i18n';
 import type {
   BatchType,
   GenderType,
   EnquiryResponse,
   LookupResponse,
-  RegistrationRecord,
+  PublicRegistration,
 } from '@/types';
 
-function validatePhone(phone: string): boolean {
-  return /^[6-9]\d{9}$/.test(phone.replace(/\s/g, ''));
-}
+const validatePhone = isValidMobile;
 
 export default function EnquiryForm({
   lang = 'en',
@@ -82,7 +81,7 @@ export default function EnquiryForm({
   const [lookupPhone, setLookupPhone] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
-  const [lookupResults, setLookupResults] = useState<RegistrationRecord[] | null>(null);
+  const [lookupResults, setLookupResults] = useState<PublicRegistration[] | null>(null);
 
   // A course deep link (?course=wbcs) or a course tapped in the course cards arrives pre-filled.
   // The deep link is announced like a tap, so the course cards mark it too.
@@ -119,7 +118,7 @@ export default function EnquiryForm({
 
     const formData = new FormData(e.currentTarget);
     const name = (formData.get('name') as string)?.trim() ?? '';
-    const phone = (formData.get('phone') as string)?.trim() ?? '';
+    const phone = normalizeMobile((formData.get('phone') as string) ?? '');
     const courseSlug = (formData.get('courseSlug') as string) || selectedCourseSlug;
     const address = addressText.trim();
     const message = messageText.trim();
@@ -449,9 +448,9 @@ export default function EnquiryForm({
                     autoComplete="tel"
                     required
                     placeholder={t.phonePh}
-                    maxLength={10}
+                    maxLength={16}
                     onInput={(e) => {
-                      e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '').slice(0, 10);
+                      e.currentTarget.value = normalizeMobile(e.currentTarget.value);
                     }}
                     className="field tabular-nums"
                     spellCheck={false}
@@ -604,7 +603,7 @@ export default function EnquiryForm({
                 type="tel"
                 inputMode="numeric"
                 value={lookupPhone}
-                onChange={(e) => setLookupPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                onChange={(e) => setLookupPhone(normalizeMobile(e.target.value))}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
@@ -612,7 +611,7 @@ export default function EnquiryForm({
                   }
                 }}
                 placeholder={t.lookupPh}
-                maxLength={10}
+                maxLength={16}
                 className="field tabular-nums sm:flex-1"
               />
               <button
@@ -652,8 +651,8 @@ export default function EnquiryForm({
                   <p className="sub">
                     {t.found(lookupResults.length)}
                   </p>
-                  {lookupResults.map((record) => (
-                    <article key={record.id} className="record stack">
+                  {lookupResults.map((record, i) => (
+                    <article key={i} className="record stack">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="sub" style={{ font: 'var(--type-caption)' }}>
@@ -667,27 +666,11 @@ export default function EnquiryForm({
                         </div>
                       </div>
                       <dl>
-                        <div>
+                        <div className="wide">
                           <dt>{t.course}</dt>
                           <dd>
                             {record.courseName} <span className="sub">({record.stream})</span>
                           </dd>
-                        </div>
-                        <div>
-                          <dt>{t.phone}</dt>
-                          <dd className="tabular-nums">{record.phone}</dd>
-                        </div>
-                        <div>
-                          <dt>{t.gender}</dt>
-                          <dd>{t.genders[record.gender] ?? record.gender}</dd>
-                        </div>
-                        <div>
-                          <dt>{t.registered}</dt>
-                          <dd>{formatDate(lang, record.createdAt)}</dd>
-                        </div>
-                        <div className="wide">
-                          <dt>{t.address}</dt>
-                          <dd>{record.address}</dd>
                         </div>
                         {record.message && (
                           <div className="wide">
@@ -696,14 +679,6 @@ export default function EnquiryForm({
                           </div>
                         )}
                       </dl>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="fineprint" style={{ fontSize: 'var(--size-caption)' }}>
-                          {t.regId} <span className="font-mono">{record.id}</span>
-                        </p>
-                        <button type="button" className="btn" onClick={() => downloadSlip(record)}>
-                          {t.downloadShort}
-                        </button>
-                      </div>
                     </article>
                   ))}
                 </div>

@@ -177,7 +177,15 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/enquiries');
       if (res.status === 401) {
+        // Signed in, but not an admin account: sign out so the login form can be used again.
+        try {
+          await createClient().auth.signOut();
+        } catch {
+          // ignore
+        }
+        setUser(null);
         setAuthState('logged_out');
+        setLoginError('This account is not allowed to use admin. Sign in with the academy’s admin email.');
         return;
       }
       const data = await res.json();
@@ -334,10 +342,12 @@ export default function AdminPage() {
       'Follow-up Date',
     ];
 
+    // Quote every cell; a cell starting with = + - @ gets a leading ' so Excel shows it as text, not a formula.
     const escapeCsv = (val: string | null | undefined) => {
       if (!val) return '""';
-      const str = String(val).replace(/"/g, '""');
-      return `"${str}"`;
+      let str = String(val);
+      if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
+      return `"${str.replace(/"/g, '""')}"`;
     };
 
     const rows = filteredRegistrations.map((r) => [
@@ -357,7 +367,8 @@ export default function AdminPage() {
     ]);
 
     const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    // The byte-order mark tells Excel the file is UTF-8, so Bengali names and addresses read correctly.
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
