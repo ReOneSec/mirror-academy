@@ -9,6 +9,7 @@ import { SITE, COURSE_STREAMS } from '@/lib/constants';
 import type { RegistrationRecord } from '@/types';
 import ThemeToggle from '@/components/ThemeToggle';
 import AdminFollowUp from '@/components/AdminFollowUp';
+import AdminEditRegistration from '@/components/AdminEditRegistration';
 import AdminNotices from '@/components/AdminNotices';
 import AdminArticles from '@/components/AdminArticles';
 import AdminCourses from '@/components/AdminCourses';
@@ -69,6 +70,7 @@ export default function AdminPage() {
   const [streamFilter, setStreamFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [genderFilter, setGenderFilter] = useState('all');
+  const [editingDetails, setEditingDetails] = useState(false);
   const [view, setView] = useState<'registrations' | 'courses' | 'notices' | 'calendar' | 'downloads' | 'articles'>('registrations');
   const [dayFilter, setDayFilter] = useState<'all' | 'today' | 'due'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
@@ -719,7 +721,7 @@ export default function AdminPage() {
                       return (
                         <tr key={record.id}>
                           <th scope="row">
-                            <button type="button" onClick={() => setSelectedRecord(record)} className="adm-name">
+                            <button type="button" onClick={() => { setEditingDetails(false); setSelectedRecord(record); }} className="adm-name">
                               {record.name}
                             </button>
                             <small>
@@ -780,7 +782,7 @@ export default function AdminPage() {
                             </select>
                           </td>
                           <td className="adm-row-actions">
-                            <button type="button" onClick={() => setSelectedRecord(record)} className="btn">
+                            <button type="button" onClick={() => { setEditingDetails(false); setSelectedRecord(record); }} className="btn">
                               View
                             </button>
                             <button
@@ -839,6 +841,19 @@ export default function AdminPage() {
               </button>
             </div>
 
+            {editingDetails ? (
+              <AdminEditRegistration
+                key={selectedRecord.id}
+                record={selectedRecord}
+                onCancel={() => setEditingDetails(false)}
+                onSaved={(updated) => {
+                  setRegistrations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+                  setSelectedRecord(updated);
+                  setEditingDetails(false);
+                  showToast('Details saved.');
+                }}
+              />
+            ) : (
             <div className="record">
               <dl>
                 <div>
@@ -896,7 +911,11 @@ export default function AdminPage() {
                   </dd>
                 </div>
               </dl>
+              <button type="button" className="btn adm-edit__open" onClick={() => setEditingDetails(true)}>
+                Edit details
+              </button>
             </div>
+            )}
 
             <AdminFollowUp key={selectedRecord.id} record={selectedRecord} onSave={handleFollowUpSave} />
 

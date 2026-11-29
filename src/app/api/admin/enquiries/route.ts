@@ -105,6 +105,10 @@ function formatRegistrations(rows: Array<{
   });
 }
 
+function bad(message: string) {
+  return NextResponse.json({ success: false, message }, { status: 400 });
+}
+
 export async function PATCH(request: NextRequest) {
   const user = await getAuthenticatedUser(request);
   if (!user) {
@@ -114,7 +118,13 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  let body: { id?: string; status?: string; adminNotes?: unknown; followUpDate?: unknown };
+  let body: {
+    id?: string;
+    status?: string;
+    adminNotes?: unknown;
+    followUpDate?: unknown;
+    details?: Record<string, unknown>;
+  };
   try {
     body = await request.json();
   } catch {
@@ -132,7 +142,40 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const update: { status?: string; admin_notes?: string | null; follow_up_date?: string | null } = {};
+  const update: {
+    status?: string;
+    admin_notes?: string | null;
+    follow_up_date?: string | null;
+    name?: string;
+    phone?: string;
+    course_slug?: string;
+    batch_type?: string;
+    gender?: string;
+    address?: string;
+    message?: string | null;
+  } = {};
+
+  // The student's own details, corrected by admin. Same rules as the registration form.
+  if (body.details !== undefined) {
+    const d = body.details;
+    if (!d || typeof d !== 'object') return bad('Invalid details.');
+    const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+    const name = text(d.name);
+    if (!name || name.length > 100) return bad('Student name is required (maximum 100 characters).');
+    const phone = text(d.phone).replace(/[\s-]/g, '').replace(/^(\+91|0)/, '');
+    if (!/^[6-9]\d{9}$/.test(phone)) return bad('Enter a valid 10-digit mobile number starting with 6, 7, 8 or 9.');
+    const courseSlug = text(d.courseSlug);
+    if (!(await loadCourseDirectory()).has(courseSlug)) return bad('Choose a course from the list.');
+    const batchType = text(d.batchType);
+    if (!['Free batch', 'Paid batch', 'Interview batch'].includes(batchType)) return bad('Choose a batch.');
+    const gender = text(d.gender);
+    if (!['Male', 'Female'].includes(gender)) return bad('Choose Male or Female.');
+    const address = text(d.address);
+    if (!address || address.length > 300) return bad('Address is required (maximum 300 characters).');
+    const message = text(d.message);
+    if (message.length > 400) return bad('Questions or notes cannot exceed 400 characters.');
+    Object.assign(update, { name, phone, course_slug: courseSlug, batch_type: batchType, gender, address, message: message || null });
+  }
 
   if (status !== undefined) {
     const validStatuses = ['new', 'contacted', 'admitted', 'cancelled'];
@@ -176,11 +219,16 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const adminClient = createAdminClient();
-    const { error } = await adminClient
+    const { data: updated, error } = await adminClient
       .from('enquiries')
       .update(update)
-      .eq('id', id);
+      .eq('id', id)
+      .select(
+        'id, name, phone, course_slug, batch_type, gender, address, message, status, created_at, admin_notes, follow_up_date'
+      )
+      .single();
 
+    if (error?.code === '23503') return bad('That course is not in the database yet. Run migration 009, then try again.');
     if (error) {
       console.error('Update status error:', error);
       return NextResponse.json(
@@ -189,9 +237,11 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    const formatted = await formatRegistrations([updated], await loadCourseDirectory()).json();
     return NextResponse.json({
       success: true,
       message: 'Registration updated.',
+      registration: formatted.registrations?.[0],
     });
   } catch (err) {
     console.error('Admin PATCH error:', err);
