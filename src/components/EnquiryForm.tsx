@@ -37,8 +37,26 @@ export default function EnquiryForm({
   const [messageText, setMessageText] = useState('');
   const [selectedCourseSlug, setSelectedCourseSlug] = useState('');
   // Each course is offered in the batches admin set for it; a batch it doesn't offer gives way to the first it does.
-  const allowedBatches = batchesFor(ALL_COURSES.find((c) => c.slug === selectedCourseSlug));
-  const batchType: BatchType = allowedBatches.includes(pickedBatch) ? pickedBatch : allowedBatches[0];
+  // Batch first, then the courses that batch offers (set per course in admin).
+  // A course that arrives from a link or a course card moves the batch to one it is offered in.
+  const offeredBatches = BATCH_TYPES.filter((b) => ALL_COURSES.some((c) => batchesFor(c).includes(b)));
+  const selectedCourse = ALL_COURSES.find((c) => c.slug === selectedCourseSlug);
+  const courseBatches = batchesFor(selectedCourse);
+  const batchType: BatchType = selectedCourse
+    ? courseBatches.includes(pickedBatch)
+      ? pickedBatch
+      : courseBatches[0]
+    : offeredBatches.includes(pickedBatch)
+      ? pickedBatch
+      : offeredBatches[0] ?? 'Free batch';
+  const streamsForBatch = COURSE_STREAMS.map((s) => ({
+    ...s,
+    courses: s.courses.filter((c) => batchesFor(c).includes(batchType)),
+  })).filter((s) => s.courses.length > 0);
+  function pickBatch(b: BatchType) {
+    setBatchType(b);
+    if (selectedCourse && !batchesFor(selectedCourse).includes(b)) setSelectedCourseSlug('');
+  }
 
   // Registration state
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -378,13 +396,13 @@ export default function EnquiryForm({
                     </span>
                   </legend>
                   <div className="choice-grid">
-                    {BATCH_TYPES.filter((b) => allowedBatches.includes(b)).map((b) => (
+                    {offeredBatches.map((b) => (
                       <button
                         key={b}
                         type="button"
                         className="choice"
                         aria-pressed={batchType === b}
-                        onClick={() => setBatchType(b)}
+                        onClick={() => pickBatch(b)}
                       >
                         <span className="choice__top">
                           {t.batches[b].name} <span className="pill">{t.batches[b].pill}</span>
@@ -510,7 +528,7 @@ export default function EnquiryForm({
                     <option value="" disabled>
                       {t.coursePh}
                     </option>
-                    {COURSE_STREAMS.map((stream) => (
+                    {streamsForBatch.map((stream) => (
                       <optgroup key={stream.slug} label={streamName(stream.slug, stream.stream)}>
                         {stream.courses.map((course) => (
                           <option key={course.slug} value={course.slug}>
