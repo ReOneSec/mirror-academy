@@ -6,6 +6,7 @@ import { SITE } from '@/lib/constants';
 import { PRIMARY_SECTIONS, getDict, homePath, navLinks, type Lang } from '@/lib/i18n';
 import ThemeToggle from './ThemeToggle';
 import Motion from './Motion';
+import InstallApp from './InstallApp';
 
 /**
  * The floating glass pill. Wide screens: logo, the main section tabs (the one in view is
@@ -151,6 +152,7 @@ export default function Header({ lang = 'en', base = '' }: { lang?: Lang; base?:
           <a className="btn" href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer">
             {d.whatsapp}
           </a>
+          <InstallApp label={d.installApp} onDone={() => setOpen(false)} />
         </div>
       </div>
     </header>
