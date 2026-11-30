@@ -47,6 +47,7 @@ const en = {
   home: 'Home',
   call: 'Call',
   whatsapp: 'WhatsApp',
+  installApp: 'Install app',
   hero: {
     eyebrow: (since: string) => `Admissions open · Since ${since}`,
     what: 'WBCS, WBPSC, Police and NEET coaching in Berhampore',
@@ -333,6 +334,7 @@ const bn: Dict = {
   home: 'হোম',
   call: 'কল করুন',
   whatsapp: 'হোয়াটসঅ্যাপ',
+  installApp: 'অ্যাপ ইনস্টল করুন',
   hero: {
     eyebrow: (since: string) => `ভর্তি চলছে · ${since} সাল থেকে`,
     what: 'বহরমপুরে WBCS, WBPSC, পুলিশ ও NEET কোচিং',
