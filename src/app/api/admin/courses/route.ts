@@ -136,9 +136,17 @@ export async function PATCH(request: NextRequest) {
     const i = same.findIndex((c) => c.id === id);
     const other = same[input.move === 'up' ? i - 1 : i + 1];
     if (!other) return NextResponse.json({ success: true, message: 'Already at the end.' });
-    const a = await admin.from('courses').update({ sort_order: other.sortOrder }).eq('id', me.id);
-    const b = await admin.from('courses').update({ sort_order: me.sortOrder }).eq('id', other.id);
-    if (a.error || b.error) return fail('Could not reorder.', 500);
+    // Both rows change in one database statement (migration 011), so a failure can't leave half a swap.
+    // p_a is the course that should end up first.
+    const [first, second] = input.move === 'up' ? [me, other] : [other, me];
+    const swap = await admin.rpc('swap_course_order', { p_a: first.id, p_b: second.id });
+    if (swap.error) {
+      if (swap.error.code !== 'PGRST202' && swap.error.code !== '42883') return fail('Could not reorder.', 500);
+      // Migration 011 not run yet: fall back to two updates.
+      const a = await admin.from('courses').update({ sort_order: other.sortOrder }).eq('id', me.id);
+      const b = await admin.from('courses').update({ sort_order: me.sortOrder }).eq('id', other.id);
+      if (a.error || b.error) return fail('Could not reorder.', 500);
+    }
     return NextResponse.json({ success: true, message: 'Order saved.' });
   }
 

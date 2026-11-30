@@ -35,8 +35,9 @@ function Courses({
   const t = getDict(lang).courses;
   const base = homePath(lang);
   const streamName = (slug: string, fallback: string) => t.streams[slug] ?? fallback;
+  // On /bn the Bengali text saved in admin wins; the built-in translation is only the fallback.
   const about = (slug: string, fallback?: string, bn?: string) =>
-    lang === 'bn' ? t.about[slug] ?? bn ?? fallback : fallback;
+    lang === 'bn' ? bn?.trim() || t.about[slug] || fallback : fallback;
   // history.replaceState updates useSearchParams on the client (Next 14.1+), so a filter switch
   // re-renders instantly with no server round trip.
   // One stream at a time: the one in the URL, else the stream of a course picked from a link,
