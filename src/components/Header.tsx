@@ -57,6 +57,22 @@ export default function Header({ lang = 'en', base = '' }: { lang?: Lang; base?:
     pill.style.transform = `translateX(${active.offsetLeft}px)`;
   }, [current]);
 
+  // A plain Register button (any link to #registration with no course in it) drops a course
+  // picked earlier from the address, so a copied link no longer pre-fills that course.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.('a[href]');
+      const href = link?.getAttribute('href') ?? '';
+      if (!href.endsWith('#registration') || href.includes('?')) return;
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('course')) return;
+      url.searchParams.delete('course');
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
   // Close the menu on Escape or a tap outside it.
   useEffect(() => {
     if (!open) return;
