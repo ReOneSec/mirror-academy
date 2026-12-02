@@ -5,6 +5,7 @@ import { batchesFor, flatCourses } from '@/lib/courses';
 
 import { allowRequest, clientIp } from '@/lib/rateLimit';
 import { isValidMobile, normalizeMobile } from '@/lib/phone';
+import { TURNSTILE_ACTION } from '@/lib/turnstile';
 
 const validatePhone = isValidMobile;
 
@@ -103,9 +104,17 @@ export async function POST(request: NextRequest) {
 
   // Turnstile: mandatory whenever TURNSTILE_SECRET_KEY is set. A missing token or a failed
   // check is refused, and so is a check that cannot reach Cloudflare (fail closed).
-  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+  // The widget's hostnames and action are checked too, so a token minted on another site or for
+  // another form is refused. TURNSTILE_HOSTNAMES overrides the production hostnames.
+  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET;
   if (turnstileSecret) {
-    if (!turnstileToken) {
+    const expectedHostnames = new Set(
+      (process.env.TURNSTILE_HOSTNAMES || 'www.themirroracademy.in,themirroracademy.in')
+        .split(',')
+        .map((h) => h.trim())
+        .filter(Boolean)
+    );
+    if (!turnstileToken || turnstileToken.length > 2048) {
       return NextResponse.json<EnquiryResponse>(
         { success: false, message: 'Please complete the security check and try again.' },
         { status: 403 }
@@ -123,10 +132,16 @@ export async function POST(request: NextRequest) {
             response: turnstileToken,
             remoteip: ip,
           }),
+          signal: AbortSignal.timeout(10_000),
         }
       );
+      if (!verifyRes.ok) throw new Error(`siteverify ${verifyRes.status}`);
       const verifyData = await verifyRes.json();
-      verified = verifyData.success === true;
+      verified =
+        verifyData.success === true &&
+        verifyData.action === TURNSTILE_ACTION &&
+        expectedHostnames.has(verifyData.hostname);
+      if (!verified) console.error('Turnstile refused', verifyData['error-codes'], verifyData.action, verifyData.hostname);
     } catch {
       console.error('Turnstile verification failed to connect');
     }
