@@ -11,8 +11,9 @@ declare global {
   }
 }
 
-/** Public site key. When it is not set the widget is skipped (local development). */
-export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+import { TURNSTILE_ACTION, TURNSTILE_SITE_KEY } from '@/lib/turnstile';
+
+export { TURNSTILE_SITE_KEY };
 
 const SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 let loader: Promise<void> | null = null;
@@ -72,6 +73,7 @@ export default function Turnstile({ onToken }: { onToken: (token: string) => voi
         if (gone || !ref.current || !window.turnstile) return;
         id = window.turnstile.render(ref.current, {
           sitekey: TURNSTILE_SITE_KEY,
+          action: TURNSTILE_ACTION,
           theme: 'auto',
           size: 'flexible',
           callback: (t: string) => cb.current(t),
