@@ -407,6 +407,24 @@ export function WhatsAppIcon(props: IconProps) {
   );
 }
 
+export function TelegramIcon(props: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M21.5 3.5 2.5 11l6.5 2.5 2.5 7 3.5-4.5 5 3.5z" />
+      <path d="m9 13.5 12.5-10" />
+    </svg>
+  );
+}
+
 export function InterviewIcon(props: IconProps) {
   return (
     <svg

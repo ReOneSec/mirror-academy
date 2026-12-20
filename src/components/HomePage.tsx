@@ -12,6 +12,7 @@ import DownloadsSection from '@/components/DownloadsSection';
 import ArticlesSection from '@/components/ArticlesSection';
 import MobileActionBar from '@/components/MobileActionBar';
 import UpdatesPopup from '@/components/UpdatesPopup';
+import WhatsAppJoin from '@/components/WhatsAppJoin';
 import { SITE, ALL_COURSES } from '@/lib/constants';
 import { SITE_URL } from '@/lib/siteUrl';
 import { getDict, type Lang } from '@/lib/i18n';
@@ -79,6 +80,7 @@ export default function HomePage({ lang }: { lang: Lang }) {
             <NoticeBoard lang={lang} />
             <ExamCalendar lang={lang} />
           </div>
+          <WhatsAppJoin lang={lang} />
           <CoursesSection lang={lang} />
           <WhyMirror lang={lang} />
           <HowAdmission lang={lang} />

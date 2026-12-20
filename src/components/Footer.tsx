@@ -18,6 +18,15 @@ export default function Footer({ linkBase = '', lang = 'en' }: { linkBase?: stri
               {link.label}
             </a>
           ))}
+          <a href={SITE.whatsappChannelUrl} target="_blank" rel="noopener noreferrer">
+            {d.waJoin.footer}
+          </a>
+          <a href={SITE.whatsappGroupUrl} target="_blank" rel="noopener noreferrer">
+            {d.waJoin.footerGroup}
+          </a>
+          <a href={SITE.telegramUrl} target="_blank" rel="noopener noreferrer">
+            {d.waJoin.footerTelegram}
+          </a>
           <Link href="/admin" className="foot__admin" prefetch={false}>
             {d.footer.admin}
           </Link>
