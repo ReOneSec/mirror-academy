@@ -286,6 +286,12 @@
 
   /* In a callout every action is a capsule of one height */
   .callout .links { align-items: center; }
+  /* WhatsApp channel + group band */
+  .wa-join { max-width: none; margin-block: 8px; }
+  .wa-join__title { font: var(--type-heading); margin: 4px 0 2px; }
+  .upd__wa { display: grid; gap: 8px; padding: 6px 18px 12px; }
+  .upd__wa .links .btn { min-height: 40px; }
+  .wa-btn { display: inline-flex; align-items: center; gap: 8px; }
   .callout .links .btn:not(.btn--primary) { min-height: 44px; padding-inline: 16px; border-radius: var(--r-pill); font: var(--type-label); }
 
   /* Registration: the form beside a short note on what happens next */

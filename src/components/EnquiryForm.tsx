@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, type FormEvent } from 'react';
+import { WhatsAppJoinLinks } from '@/components/WhatsAppJoin';
 import { SITE, COURSE_STREAMS as BUILT_IN_STREAMS, type CourseStream } from '@/lib/constants';
 import { BATCH_TYPES, batchesFor, flatCourses } from '@/lib/courses';
 import { COURSE_EVENT, announceCourse } from '@/lib/courseSelection';
@@ -341,6 +342,8 @@ export default function EnquiryForm({
                     {t.registerAnother}
                   </button>
                 </div>
+                <p className="sub" style={{ marginTop: 8 }}>{getDict(lang).waJoin.afterReg}</p>
+                <WhatsAppJoinLinks lang={lang} />
               </div>
             ) : (
               <form

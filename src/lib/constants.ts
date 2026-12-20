@@ -13,6 +13,10 @@ export const SITE = {
   emailMailto: 'mailto:mirrorexams@gmail.com',
   whatsappUrl:
     'https://wa.me/919732424300?text=Hi%20Mirror%20Academy%2C%20I%20want%20admission%20details.',
+  /** Official WhatsApp channel and group, and Telegram, given by the institute (2026-12-20). */
+  whatsappChannelUrl: 'https://whatsapp.com/channel/0029Vb90Bn6IiRozQdtG2s2x',
+  whatsappGroupUrl: 'https://chat.whatsapp.com/JNGV17tOooz5RvmWTTQ6yD',
+  telegramUrl: 'https://t.me/mirrorcareer',
   address:
     'Near Jamindari Koshaikhana more, Majdia West, Gorabazar, Berhampore.',
   mapsUrl:

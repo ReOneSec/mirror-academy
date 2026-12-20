@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getDict, homePath, type Lang } from '@/lib/i18n';
+import { WhatsAppJoinLinks } from '@/components/WhatsAppJoin';
 
 export interface PopupNotice {
   id: string;
@@ -128,6 +129,11 @@ export default function UpdatesDialog({
               </ul>
             </section>
           )}
+        </div>
+
+        <div className="upd__wa">
+          <p className="sub">{t.waJoin.afterReg}</p>
+          <WhatsAppJoinLinks lang={lang} />
         </div>
 
         <div className="upd__foot">
